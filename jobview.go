@@ -6,6 +6,8 @@ package main
 
 import (
 	"fmt"
+
+	"github.com/grusell/encore-tui/encore"
 	"github.com/rivo/tview"
 )
 
@@ -21,7 +23,7 @@ func NewJobView(name string, pages *tview.Pages) *JobView {
 	return &jv
 }
 
-func (jv *JobView) Show(job *EntityModelEncoreJob) {
+func (jv *JobView) Show(job *encore.EntityModelEncoreJob) {
 	jv.SetTitle(fmt.Sprintf("Job %s", job.Id))
 	jv.SetObj(*job)
 	x, y, w, h := jv.pages.GetRect()

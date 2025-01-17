@@ -2,17 +2,17 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package main
+package encore
 
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"github.com/google/uuid"
 	"io"
 	"net/http"
 	"strings"
+
+	"github.com/google/uuid"
 )
 
 type EncoreClient struct {
@@ -55,7 +55,7 @@ func (ec *EncoreClient) newRequest(method string, url string, body io.Reader) (*
 	return req, nil
 }
 
-func (ec *EncoreClient) getJobs() (*PagedModelEntityModelEncoreJob, error) {
+func (ec *EncoreClient) GetJobs() (*PagedModelEntityModelEncoreJob, error) {
 	resp, err := ec.get(ec.url + "/encoreJobs?size=400&sort=createdDate,desc")
 	if err != nil {
 		return nil, err
@@ -69,7 +69,7 @@ func (ec *EncoreClient) getJobs() (*PagedModelEntityModelEncoreJob, error) {
 		return nil, err
 	}
 	if resp.StatusCode != 200 {
-		return nil, errors.New(fmt.Sprintf("Failed to get jobs code=%d body=%s", resp.StatusCode, string(body)))
+		return nil, fmt.Errorf("failed to get jobs code=%d body=%s", resp.StatusCode, string(body))
 	}
 	var jobPage PagedModelEntityModelEncoreJob
 	//	jobPage.Links = &[]Link{}
@@ -87,7 +87,7 @@ func (ec *EncoreClient) PostJob(job EncoreJobRequestBody) error {
 		return err
 	}
 	if resp.StatusCode != 201 {
-		return errors.New(fmt.Sprintf("Failed to post job code=%d", resp.StatusCode))
+		return fmt.Errorf("failed to post job code=%d", resp.StatusCode)
 	}
 	return nil
 }
@@ -99,7 +99,7 @@ func (ec *EncoreClient) CancelJob(jobId *uuid.UUID) error {
 	}
 	_ = resp.Body.Close()
 	if resp.StatusCode != 204 {
-		return errors.New(fmt.Sprintf("Failed to cancel job code=%d", resp.StatusCode))
+		return fmt.Errorf("failed to cancel job code=%d", resp.StatusCode)
 	}
 	return nil
 }
@@ -114,7 +114,7 @@ func (ec *EncoreClient) DeleteJob(jobId *uuid.UUID) error {
 		return err
 	}
 	if resp.StatusCode != 204 {
-		return errors.New(fmt.Sprintf("Failed to delete job code=%d", resp.StatusCode))
+		return fmt.Errorf("failed to delete job code=%d", resp.StatusCode)
 	}
 	return nil
 }

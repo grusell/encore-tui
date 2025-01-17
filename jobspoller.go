@@ -6,17 +6,19 @@ package main
 
 import (
 	"time"
+
+	"github.com/grusell/encore-tui/encore"
 )
 
 type JobsPoller struct {
-	encoreClient  *EncoreClient
-	onUpdate      func([]EntityModelEncoreJob, error)
+	encoreClient  *encore.EncoreClient
+	onUpdate      func([]encore.EntityModelEncoreJob, error)
 	ticker        *time.Ticker
 	updateChannel chan bool
 }
 
-func NewJobsPoller(encoreClient *EncoreClient, pollInterval int,
-	onUpdate func([]EntityModelEncoreJob, error)) *JobsPoller {
+func NewJobsPoller(encoreClient *encore.EncoreClient, pollInterval int,
+	onUpdate func([]encore.EntityModelEncoreJob, error)) *JobsPoller {
 	jp := JobsPoller{encoreClient, onUpdate,
 		time.NewTicker(time.Duration(pollInterval) * time.Second),
 		make(chan bool)}
@@ -37,7 +39,7 @@ func (jp *JobsPoller) pollJobs() {
 		case <-jp.updateChannel:
 		case <-jp.ticker.C:
 		}
-		jobs, err := encoreClient.getJobs()
+		jobs, err := jp.encoreClient.GetJobs()
 		if err != nil {
 			jp.onUpdate(nil, err)
 		} else {

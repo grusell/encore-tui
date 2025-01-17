@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/grusell/encore-tui/encore"
 	"github.com/rivo/tview"
 )
 
@@ -22,12 +23,12 @@ type CreateJob struct {
 	messages       *tview.TextView
 	valid          bool
 	externalEditor *ExternalEditor
-	postJob        func(body *EncoreJobRequestBody) error
-	job            *EncoreJobRequestBody
+	postJob        func(body *encore.EncoreJobRequestBody) error
+	job            *encore.EncoreJobRequestBody
 }
 
 func NewCreateJob(name string, pages *tview.Pages, externalEditor *ExternalEditor,
-	postJob func(body *EncoreJobRequestBody) error) *CreateJob {
+	postJob func(body *encore.EncoreJobRequestBody) error) *CreateJob {
 	cj := CreateJob{name, tview.NewFlex(), NewJsonView(), pages,
 		tview.NewTextView(), false, externalEditor, postJob, nil}
 	cj.Box = tview.NewBox()
@@ -70,9 +71,9 @@ func NewCreateJob(name string, pages *tview.Pages, externalEditor *ExternalEdito
 	return &cj
 }
 
-func (cj *CreateJob) Show(job *EncoreJobRequestBody) {
+func (cj *CreateJob) Show(job *encore.EncoreJobRequestBody) {
 	if job == nil {
-		job = NewEncoreJobRequestBody()
+		job = encore.NewEncoreJobRequestBody()
 	}
 	cj.job = job
 	cj.ValidateJob()
@@ -85,7 +86,7 @@ func (cj *CreateJob) Show(job *EncoreJobRequestBody) {
 func (cj *CreateJob) EditJob() {
 	jsonBytes, _ := json.MarshalIndent(*cj.job, "", "  ")
 	newJson, _ := cj.externalEditor.EditString(string(jsonBytes), ".json")
-	var newJob EncoreJobRequestBody
+	var newJob encore.EncoreJobRequestBody
 	err := json.Unmarshal([]byte(newJson), &newJob)
 	if err != nil {
 		panic(errors.New("Failed to unmarshall: " + err.Error()))

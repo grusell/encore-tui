@@ -6,20 +6,22 @@ package main
 
 import (
 	"fmt"
-	"github.com/gdamore/tcell/v2"
-	"github.com/rivo/tview"
 	"net/url"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/gdamore/tcell/v2"
+	"github.com/grusell/encore-tui/encore"
+	"github.com/rivo/tview"
 )
 
 type JobActions struct {
-	onViewJob      func(*EntityModelEncoreJob)
+	onViewJob      func(*encore.EntityModelEncoreJob)
 	onCreateJob    func()
-	onCancelJob    func(*EntityModelEncoreJob)
-	onDeleteJob    func(*EntityModelEncoreJob)
-	onDuplicateJob func(*EntityModelEncoreJob)
+	onCancelJob    func(*encore.EntityModelEncoreJob)
+	onDeleteJob    func(*encore.EntityModelEncoreJob)
+	onDuplicateJob func(*encore.EntityModelEncoreJob)
 }
 
 type JobsTable struct {
@@ -63,7 +65,7 @@ func NewJobsTable(jobActions JobActions) *JobsTable {
 	return &jt
 }
 
-func (jt *JobsTable) GetSelectedJob() *EntityModelEncoreJob {
+func (jt *JobsTable) GetSelectedJob() *encore.EntityModelEncoreJob {
 	if len(jt.content.jobs) == 0 {
 		return nil
 	}
@@ -71,7 +73,7 @@ func (jt *JobsTable) GetSelectedJob() *EntityModelEncoreJob {
 	return &jt.content.jobs[row]
 }
 
-func (jt *JobsTable) SetData(jobs []EntityModelEncoreJob) {
+func (jt *JobsTable) SetData(jobs []encore.EntityModelEncoreJob) {
 	jt.content.jobs = jobs
 }
 
@@ -80,7 +82,7 @@ type JobsTableContent struct {
 
 	// Nevermind the hard-coded values, this is just an example.
 	//	data       [200][5]string
-	jobs []EntityModelEncoreJob
+	jobs []encore.EntityModelEncoreJob
 }
 
 func (jtc *JobsTableContent) GetCell(row, column int) *tview.TableCell {
@@ -121,7 +123,7 @@ func (jtc *JobsTableContent) GetColumnCount() int {
 	return 6
 }
 
-func formatInputs(job EntityModelEncoreJob) string {
+func formatInputs(job encore.EntityModelEncoreJob) string {
 	if len(job.Inputs) == 1 {
 		return filenameFromUrl(job.Inputs[0].Uri)
 	}
@@ -142,7 +144,7 @@ func formatDate(date time.Time) string {
 		date.Year(), date.Month(), date.Day(), date.Hour(), date.Minute())
 }
 
-func formatStatus(status *EntityModelEncoreJobStatus) string {
+func formatStatus(status *encore.EntityModelEncoreJobStatus) string {
 	var color string = ""
 	switch *status {
 	case "SUCCESSFUL":
@@ -155,7 +157,7 @@ func formatStatus(status *EntityModelEncoreJobStatus) string {
 	return fmt.Sprintf("[%s]%s", color, *status)
 }
 
-func formatProgressBar(job EntityModelEncoreJob) string {
+func formatProgressBar(job encore.EntityModelEncoreJob) string {
 	ticks := int(*job.Progress) / 10
 	return strings.Repeat("#", ticks) +
 		strings.Repeat(" ", 10-ticks)

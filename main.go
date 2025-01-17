@@ -7,15 +7,17 @@ package main
 import (
 	"errors"
 	"fmt"
-	"github.com/gdamore/tcell/v2"
-	"github.com/rivo/tview"
 	"os"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/gdamore/tcell/v2"
+	"github.com/grusell/encore-tui/encore"
+	"github.com/rivo/tview"
 )
 
-var encoreClient *EncoreClient = NewEncoreClient(getEnv("ENCORE_URL", "http://localhost:8080"),
+var encoreClient *encore.EncoreClient = encore.NewEncoreClient(getEnv("ENCORE_URL", "http://localhost:8080"),
 	getEnv("ENCORE_AUTH_HEADER", ""))
 
 func getEnv(key string, defaultValue string) string {
@@ -69,7 +71,7 @@ func main() {
 
 	jobView := NewJobView("job", pages)
 	createJob := NewCreateJob("createJob", pages, externalEditor,
-		func(job *EncoreJobRequestBody) error {
+		func(job *encore.EncoreJobRequestBody) error {
 			err := encoreClient.PostJob(*job)
 			if err == nil {
 				jobsPoller.Poll()
@@ -78,13 +80,13 @@ func main() {
 		})
 
 	jobActions := JobActions{
-		func(job *EntityModelEncoreJob) {
+		func(job *encore.EntityModelEncoreJob) {
 			jobView.Show(job)
 		},
 		func() {
 			createJob.Show(nil)
 		},
-		func(job *EntityModelEncoreJob) {
+		func(job *encore.EntityModelEncoreJob) {
 			if *job.Status == "IN_PROGRESS" || *job.Status == "QUEUED" {
 				err := encoreClient.CancelJob(job.Id)
 				if err != nil {
@@ -95,15 +97,15 @@ func main() {
 					*job.Status))
 			}
 		},
-		func(job *EntityModelEncoreJob) {
+		func(job *encore.EntityModelEncoreJob) {
 			err := encoreClient.DeleteJob(job.Id)
 			if err != nil {
 				HandleError(errors.New(fmt.Sprintf("Delete job failed: %s", err)))
 			}
 			jobsPoller.Poll()
 		},
-		func(job *EntityModelEncoreJob) {
-			jobRequest := RequestFromJob(job)
+		func(job *encore.EntityModelEncoreJob) {
+			jobRequest := encore.RequestFromJob(job)
 			createJob.Show(jobRequest)
 		},
 	}
@@ -134,7 +136,7 @@ func main() {
 		return event
 	})
 
-	jobsPoller = NewJobsPoller(encoreClient, jobsPollInterval, func(jobs []EntityModelEncoreJob, err error) {
+	jobsPoller = NewJobsPoller(encoreClient, jobsPollInterval, func(jobs []encore.EntityModelEncoreJob, err error) {
 		if err != nil {
 			HandleError(errors.New("Failed to fetch jobs: " + err.Error()))
 		} else {

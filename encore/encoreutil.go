@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package main
+package encore
 
 import "github.com/mohae/deepcopy"
 
