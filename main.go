@@ -14,6 +14,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/grusell/encore-tui/encore"
+	"github.com/grusell/encore-tui/internal/config"
 	"github.com/rivo/tview"
 )
 
@@ -45,6 +46,10 @@ func NewKeyHelp(keyHelp []string) *tview.TextView {
 }
 
 func main() {
+	cfg, err := config.LoadConfig("")
+	if err != nil {
+		//panic(err)
+	}
 	jobsPollIntervalStr := getEnv("POLL_INTERVAL", "10")
 	jobsPollInterval, err := strconv.Atoi(jobsPollIntervalStr)
 	if err != nil {
@@ -69,6 +74,9 @@ func main() {
 		messages.SetText(text)
 	}
 
+	instanceTable := NewInstanceTable("instances", pages)
+	instanceTable.SetInstances(cfg.Instances)
+
 	jobView := NewJobView("job", pages)
 	createJob := NewCreateJob("createJob", pages, externalEditor,
 		func(job *encore.EncoreJobRequestBody) error {
@@ -90,7 +98,7 @@ func main() {
 			if *job.Status == "IN_PROGRESS" || *job.Status == "QUEUED" {
 				err := encoreClient.CancelJob(job.Id)
 				if err != nil {
-					HandleError(errors.New(fmt.Sprintf("Cancel job failed: %s", err)))
+					HandleError(fmt.Errorf("cancel job failed: %w", err))
 				}
 			} else {
 				messages.SetText(fmt.Sprintf("Cannot cancel job with status %s",
@@ -100,7 +108,7 @@ func main() {
 		func(job *encore.EntityModelEncoreJob) {
 			err := encoreClient.DeleteJob(job.Id)
 			if err != nil {
-				HandleError(errors.New(fmt.Sprintf("Delete job failed: %s", err)))
+				HandleError(fmt.Errorf("delete job failed: %s", err))
 			}
 			jobsPoller.Poll()
 		},
@@ -108,11 +116,14 @@ func main() {
 			jobRequest := encore.RequestFromJob(job)
 			createJob.Show(jobRequest)
 		},
+		func() {
+			instanceTable.Show()
+		},
 	}
 	table := NewJobsTable(jobActions)
 
 	keyDescriptions := []string{"j/k", "Up/Down", "Enter", "View job", "C", "Cancel job", "n", "New job",
-		"d", "Duplicate job", "^D", "Delete job", "^C", "Quit"}
+		"d", "Duplicate job", "^D", "Delete job", "i", "View instances", "^C", "Quit"}
 	help := NewKeyHelp(keyDescriptions)
 
 	flex := tview.NewFlex()
@@ -127,7 +138,7 @@ func main() {
 	pages.AddPage("main", flex, true, true)
 	pages.AddPage(jobView.name, jobView, false, false)
 	pages.AddPage("createJob", createJob, false, false)
-
+	pages.AddPage("instances", instanceTable, false, false)
 	app.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			pages.SwitchToPage("main")

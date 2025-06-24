@@ -17,11 +17,12 @@ import (
 )
 
 type JobActions struct {
-	onViewJob      func(*encore.EntityModelEncoreJob)
-	onCreateJob    func()
-	onCancelJob    func(*encore.EntityModelEncoreJob)
-	onDeleteJob    func(*encore.EntityModelEncoreJob)
-	onDuplicateJob func(*encore.EntityModelEncoreJob)
+	onViewJob       func(*encore.EntityModelEncoreJob)
+	onCreateJob     func()
+	onCancelJob     func(*encore.EntityModelEncoreJob)
+	onDeleteJob     func(*encore.EntityModelEncoreJob)
+	onDuplicateJob  func(*encore.EntityModelEncoreJob)
+	onViewInstances func()
 }
 
 type JobsTable struct {
@@ -35,6 +36,9 @@ func NewJobsTable(jobActions JobActions) *JobsTable {
 	jt := JobsTable{tview.NewTable().SetSelectable(true, false), &jtc, jobActions}
 	jt.SetContent(&jtc)
 	jt.SetSelectedFunc(func(row int, column int) {
+		if len(jtc.jobs) == 0 {
+			return
+		}
 		job := jtc.jobs[row]
 		//		jobJson,_ := json.MarshalIndent(job, "", "  ")
 		jobActions.onViewJob(&job)
@@ -51,6 +55,10 @@ func NewJobsTable(jobActions JobActions) *JobsTable {
 		if event.Rune() == 'C' {
 			job := jt.GetSelectedJob()
 			jt.jobActions.onCancelJob(job)
+			return nil
+		}
+		if event.Rune() == 'i' {
+			jt.jobActions.onViewInstances()
 			return nil
 		}
 

@@ -98,7 +98,7 @@ func (ec *EncoreClient) CancelJob(jobId *uuid.UUID) error {
 		return err
 	}
 	_ = resp.Body.Close()
-	if resp.StatusCode != 204 {
+	if !isSuccess(resp) {
 		return fmt.Errorf("failed to cancel job code=%d", resp.StatusCode)
 	}
 	return nil
@@ -117,4 +117,8 @@ func (ec *EncoreClient) DeleteJob(jobId *uuid.UUID) error {
 		return fmt.Errorf("failed to delete job code=%d", resp.StatusCode)
 	}
 	return nil
+}
+
+func isSuccess(resp *http.Response) bool {
+	return resp.StatusCode >= 200 && resp.StatusCode < 300
 }
