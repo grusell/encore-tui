@@ -11,28 +11,28 @@ import (
 )
 
 type Config struct {
-	Instances []EncoreInstance `json:"instances"`
+	Clusters []EncoreCluster `json:"Clusters"`
 }
 
-type EncoreInstance interface {
+type EncoreCluster interface {
 	GetUrl() string
 	GetAuthHeader() string
 }
 
-type EncoreInstanceImpl struct {
+type EncoreClusterImpl struct {
 	Url        string  `json:"url"`
 	AuthHeader *string `json:"auth_header"`
 }
 
-func NewEncoreInstance(url string, authHeader *string) EncoreInstance {
-	return &EncoreInstanceImpl{url, authHeader}
+func NewEncoreCluster(url string, authHeader *string) EncoreCluster {
+	return &EncoreClusterImpl{url, authHeader}
 }
 
-func (e *EncoreInstanceImpl) GetUrl() string {
+func (e *EncoreClusterImpl) GetUrl() string {
 	return e.Url
 }
 
-func (e *EncoreInstanceImpl) GetAuthHeader() string {
+func (e *EncoreClusterImpl) GetAuthHeader() string {
 	if e.AuthHeader == nil {
 		return ""
 	}
@@ -64,7 +64,7 @@ func LoadConfig(path string) (Config, error) {
 	var config Config
 
 	var cf struct {
-		Instances []EncoreInstanceImpl `json:"instances"`
+		Clusters []EncoreClusterImpl `json:"Clusters"`
 	}
 
 	if _, err := os.Stat(path); os.IsNotExist(err) {
@@ -82,10 +82,10 @@ func LoadConfig(path string) (Config, error) {
 		return config, fmt.Errorf("failed to parse config file: %w", err)
 	}
 
-	instances := make([]EncoreInstance, len(cf.Instances))
-	for i, instance := range cf.Instances {
-		instances[i] = &instance
+	Clusters := make([]EncoreCluster, len(cf.Clusters))
+	for i, Cluster := range cf.Clusters {
+		Clusters[i] = &Cluster
 	}
 
-	return Config{Instances: instances}, nil
+	return Config{Clusters: Clusters}, nil
 }
