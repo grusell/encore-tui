@@ -208,12 +208,15 @@ type Link struct {
 }
 
 // MediaFile Analyzed models of the output files
+/*
 type MediaFile struct {
 	File     string `json:"file"`
 	FileSize int64  `json:"fileSize"`
 	Format   string `json:"format"`
 	Type     string `json:"type"`
-}
+        }
+*/
+type MediaFile map[string]any
 
 // PageMetadata defines model for PageMetadata.
 type PageMetadata struct {
