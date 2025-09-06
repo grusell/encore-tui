@@ -7,14 +7,15 @@ package main
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/grusell/encore-tui/encore"
 	"github.com/grusell/encore-tui/internal/config"
+	"github.com/grusell/encore-tui/ui"
 	"github.com/rivo/tview"
 )
 
@@ -32,33 +33,20 @@ func getEnv(key string, defaultValue string) string {
 
 var HandleError func(err error)
 
-func NewKeyHelp(keyHelp []string) *tview.TextView {
-	var sb strings.Builder
-	for i := 0; i < len(keyHelp)-1; i += 2 {
-		sb.WriteString(
-			fmt.Sprintf("  [black:white]%s[white:black] %s",
-				keyHelp[i], keyHelp[i+1]))
-	}
-	return tview.NewTextView().
-		SetSize(1, 0).
-		SetText(sb.String()).
-		SetDynamicColors(true)
-}
-
 func main() {
 	cfg, err := config.LoadConfig("")
 	if err != nil {
-		//panic(err)
+		slog.Error("failed to load config", "error", err)
 	}
 	jobsPollIntervalStr := getEnv("POLL_INTERVAL", "10")
 	jobsPollInterval, err := strconv.Atoi(jobsPollIntervalStr)
 	if err != nil {
 		jobsPollInterval = 10
 	}
-	var jobsPoller *JobsPoller
+	var jobsPoller *ui.JobsPoller
 
 	app := tview.NewApplication()
-	externalEditor := NewExternalEditor(app)
+	externalEditor := ui.NewExternalEditor(app)
 	pages := tview.NewPages()
 
 	updated := tview.NewTextView().SetSize(1, 0).SetLabel("Last updated:  ")
@@ -74,11 +62,12 @@ func main() {
 		messages.SetText(text)
 	}
 
-	instanceTable := NewInstanceTable("instances", pages)
-	instanceTable.SetInstances(cfg.Instances)
+	instanceTable := ui.NewInstanceTable("instances", pages)
+	instanceTable.SetClusters(cfg.Clusters)
+	slog.Info("loaded clusters from config", "clusters", cfg.Clusters)
 
-	jobView := NewJobView("job", pages)
-	createJob := NewCreateJob("createJob", pages, externalEditor,
+	jobView := ui.NewJobView("job", pages)
+	createJob := ui.NewCreateJob("createJob", pages, externalEditor,
 		func(job *encore.EncoreJobRequestBody) error {
 			err := encoreClient.PostJob(*job)
 			if err == nil {
@@ -87,14 +76,14 @@ func main() {
 			return err
 		})
 
-	jobActions := JobActions{
-		func(job *encore.EntityModelEncoreJob) {
+	jobActions := ui.JobActions{
+		OnViewJob: func(job *encore.EntityModelEncoreJob) {
 			jobView.Show(job)
 		},
-		func() {
+		OnCreateJob: func() {
 			createJob.Show(nil)
 		},
-		func(job *encore.EntityModelEncoreJob) {
+		OnCancelJob: func(job *encore.EntityModelEncoreJob) {
 			if *job.Status == "IN_PROGRESS" || *job.Status == "QUEUED" {
 				err := encoreClient.CancelJob(job.Id)
 				if err != nil {
@@ -105,26 +94,26 @@ func main() {
 					*job.Status))
 			}
 		},
-		func(job *encore.EntityModelEncoreJob) {
+		OnDeleteJob: func(job *encore.EntityModelEncoreJob) {
 			err := encoreClient.DeleteJob(job.Id)
 			if err != nil {
 				HandleError(fmt.Errorf("delete job failed: %s", err))
 			}
 			jobsPoller.Poll()
 		},
-		func(job *encore.EntityModelEncoreJob) {
+		OnDuplicateJob: func(job *encore.EntityModelEncoreJob) {
 			jobRequest := encore.RequestFromJob(job)
 			createJob.Show(jobRequest)
 		},
-		func() {
+		OnViewInstances: func() {
 			instanceTable.Show()
 		},
 	}
-	table := NewJobsTable(jobActions)
+	table := ui.NewJobsTable(jobActions)
 
 	keyDescriptions := []string{"j/k", "Up/Down", "Enter", "View job", "C", "Cancel job", "n", "New job",
 		"d", "Duplicate job", "^D", "Delete job", "i", "View instances", "^C", "Quit"}
-	help := NewKeyHelp(keyDescriptions)
+	help := ui.NewKeyHelp(keyDescriptions)
 
 	flex := tview.NewFlex()
 	flex.SetTitle("Encore TUI")
@@ -136,7 +125,7 @@ func main() {
 	flex.AddItem(statusRow, 1, 0, false)
 
 	pages.AddPage("main", flex, true, true)
-	pages.AddPage(jobView.name, jobView, false, false)
+	pages.AddPage(jobView.Name, jobView, false, false)
 	pages.AddPage("createJob", createJob, false, false)
 	pages.AddPage("instances", instanceTable, false, false)
 	app.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
@@ -147,7 +136,7 @@ func main() {
 		return event
 	})
 
-	jobsPoller = NewJobsPoller(encoreClient, jobsPollInterval, func(jobs []encore.EntityModelEncoreJob, err error) {
+	jobsPoller = ui.NewJobsPoller(encoreClient, jobsPollInterval, func(jobs []encore.EntityModelEncoreJob, err error) {
 		if err != nil {
 			HandleError(errors.New("Failed to fetch jobs: " + err.Error()))
 		} else {
@@ -158,7 +147,7 @@ func main() {
 			})
 		}
 	})
-	jobsPoller.start()
+	jobsPoller.Start()
 	jobsPoller.Poll()
 	if err := app.SetRoot(pages, true).SetFocus(pages).Run(); err != nil {
 		panic(err)

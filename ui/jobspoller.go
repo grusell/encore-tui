@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package main
+package ui
 
 import (
 	"time"
@@ -25,7 +25,7 @@ func NewJobsPoller(encoreClient *encore.EncoreClient, pollInterval int,
 	return &jp
 }
 
-func (jp *JobsPoller) start() {
+func (jp *JobsPoller) Start() {
 	go jp.pollJobs()
 }
 

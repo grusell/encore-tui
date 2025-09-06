@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package main
+package ui
 
 import (
 	"fmt"
@@ -12,7 +12,7 @@ import (
 )
 
 type JobView struct {
-	name string
+	Name string
 	*JsonView
 	pages *tview.Pages
 }
@@ -28,5 +28,5 @@ func (jv *JobView) Show(job *encore.EntityModelEncoreJob) {
 	jv.SetObj(*job)
 	x, y, w, h := jv.pages.GetRect()
 	jv.SetRect(x+2, y+2, w-4, h-4)
-	jv.pages.ShowPage(jv.name)
+	jv.pages.ShowPage(jv.Name)
 }

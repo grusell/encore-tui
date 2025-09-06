@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package main
+package ui
 
 import (
 	"fmt"
@@ -17,12 +17,12 @@ import (
 )
 
 type JobActions struct {
-	onViewJob       func(*encore.EntityModelEncoreJob)
-	onCreateJob     func()
-	onCancelJob     func(*encore.EntityModelEncoreJob)
-	onDeleteJob     func(*encore.EntityModelEncoreJob)
-	onDuplicateJob  func(*encore.EntityModelEncoreJob)
-	onViewInstances func()
+	OnViewJob       func(*encore.EntityModelEncoreJob)
+	OnCreateJob     func()
+	OnCancelJob     func(*encore.EntityModelEncoreJob)
+	OnDeleteJob     func(*encore.EntityModelEncoreJob)
+	OnDuplicateJob  func(*encore.EntityModelEncoreJob)
+	OnViewInstances func()
 }
 
 type JobsTable struct {
@@ -41,30 +41,30 @@ func NewJobsTable(jobActions JobActions) *JobsTable {
 		}
 		job := jtc.jobs[row]
 		//		jobJson,_ := json.MarshalIndent(job, "", "  ")
-		jobActions.onViewJob(&job)
+		jobActions.OnViewJob(&job)
 	})
 	jt.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Rune() == 'n' {
-			jt.jobActions.onCreateJob()
+			jt.jobActions.OnCreateJob()
 			return nil
 		}
 		if event.Rune() == 'd' {
-			jt.jobActions.onDuplicateJob(jt.GetSelectedJob())
+			jt.jobActions.OnDuplicateJob(jt.GetSelectedJob())
 			return nil
 		}
 		if event.Rune() == 'C' {
 			job := jt.GetSelectedJob()
-			jt.jobActions.onCancelJob(job)
+			jt.jobActions.OnCancelJob(job)
 			return nil
 		}
 		if event.Rune() == 'i' {
-			jt.jobActions.onViewInstances()
+			jt.jobActions.OnViewInstances()
 			return nil
 		}
 
 		if event.Key() == tcell.KeyCtrlD {
 			job := jt.GetSelectedJob()
-			jt.jobActions.onDeleteJob(job)
+			jt.jobActions.OnDeleteJob(job)
 			return nil
 		}
 

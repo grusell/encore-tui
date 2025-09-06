@@ -15,17 +15,23 @@ type Config struct {
 }
 
 type EncoreCluster interface {
+	GetName() string
 	GetUrl() string
 	GetAuthHeader() string
 }
 
 type EncoreClusterImpl struct {
-	Url        string  `json:"url"`
-	AuthHeader *string `json:"auth_header"`
+	Name       string `json:"name"`
+	Url        string `json:"url"`
+	AuthHeader string `json:"authHeader"`
 }
 
-func NewEncoreCluster(url string, authHeader *string) EncoreCluster {
-	return &EncoreClusterImpl{url, authHeader}
+func NewEncoreCluster(name string, url string, authHeader string) EncoreCluster {
+	return &EncoreClusterImpl{name, url, authHeader}
+}
+
+func (e *EncoreClusterImpl) GetName() string {
+	return e.Name
 }
 
 func (e *EncoreClusterImpl) GetUrl() string {
@@ -33,10 +39,7 @@ func (e *EncoreClusterImpl) GetUrl() string {
 }
 
 func (e *EncoreClusterImpl) GetAuthHeader() string {
-	if e.AuthHeader == nil {
-		return ""
-	}
-	return *e.AuthHeader
+	return e.AuthHeader
 }
 
 func configPath() string {
@@ -68,7 +71,7 @@ func LoadConfig(path string) (Config, error) {
 	}
 
 	if _, err := os.Stat(path); os.IsNotExist(err) {
-		slog.Debug("config file does not exist, creating default config")
+		slog.Info("config file does not exist, creating default config", "path", path)
 		SaveConfig(config)
 		return config, nil
 	}
@@ -77,7 +80,7 @@ func LoadConfig(path string) (Config, error) {
 	if err != nil {
 		return config, fmt.Errorf("failed to read config file: %w", err)
 	}
-
+	slog.Info("loaded config", "path", path, "data", string(data))
 	if err := json.Unmarshal(data, &cf); err != nil {
 		return config, fmt.Errorf("failed to parse config file: %w", err)
 	}

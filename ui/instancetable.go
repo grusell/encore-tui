@@ -1,5 +1,5 @@
 // tview table for displayin encore instances represented by EncoreInstanceImpl
-package main
+package ui
 
 import (
 	"github.com/gdamore/tcell/v2"
@@ -9,9 +9,9 @@ import (
 
 type InstanceTable struct {
 	*tview.Table
-	instances []config.EncoreInstance
-	pages     *tview.Pages
-	name      string
+	clusters []config.EncoreCluster
+	pages    *tview.Pages
+	name     string
 }
 
 func NewInstanceTable(name string, pages *tview.Pages) *InstanceTable {
@@ -31,8 +31,8 @@ func NewInstanceTable(name string, pages *tview.Pages) *InstanceTable {
 	return it
 }
 
-func (it *InstanceTable) SetInstances(instances []config.EncoreInstance) {
-	it.instances = instances
+func (it *InstanceTable) SetClusters(clusters []config.EncoreCluster) {
+	it.clusters = clusters
 
 	// Clear existing rows except headers
 	for row := 1; row < it.GetRowCount(); row++ {
@@ -40,19 +40,19 @@ func (it *InstanceTable) SetInstances(instances []config.EncoreInstance) {
 	}
 
 	// Populate table with instance data
-	for i, instance := range instances {
+	for i, cluster := range clusters {
 		row := i + 1
-		it.SetCell(row, 0, tview.NewTableCell(instance.GetUrl()).SetExpansion(2))
-		it.SetCell(row, 1, tview.NewTableCell(instance.GetAuthHeader()).SetExpansion(1))
+		it.SetCell(row, 0, tview.NewTableCell(cluster.GetUrl()).SetExpansion(2))
+		it.SetCell(row, 1, tview.NewTableCell(cluster.GetAuthHeader()).SetExpansion(1))
 	}
 }
 
-func (it *InstanceTable) GetSelectedInstance() config.EncoreInstance {
+func (it *InstanceTable) GetSelectedCluster() config.EncoreCluster {
 	row, _ := it.GetSelection()
-	if row <= 0 || row > len(it.instances) {
+	if row <= 0 || row > len(it.clusters) {
 		return nil
 	}
-	return it.instances[row-1]
+	return it.clusters[row-1]
 }
 
 func (it *InstanceTable) Show() {
