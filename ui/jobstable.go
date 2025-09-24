@@ -17,12 +17,12 @@ import (
 )
 
 type JobActions struct {
-	OnViewJob       func(*encore.EntityModelEncoreJob)
-	OnCreateJob     func()
-	OnCancelJob     func(*encore.EntityModelEncoreJob)
-	OnDeleteJob     func(*encore.EntityModelEncoreJob)
-	OnDuplicateJob  func(*encore.EntityModelEncoreJob)
-	OnViewInstances func()
+	OnViewJob      func(*encore.EntityModelEncoreJob)
+	OnCreateJob    func()
+	OnCancelJob    func(*encore.EntityModelEncoreJob)
+	OnDeleteJob    func(*encore.EntityModelEncoreJob)
+	OnDuplicateJob func(*encore.EntityModelEncoreJob)
+	OnViewClusters func()
 }
 
 type JobsTable struct {
@@ -58,7 +58,7 @@ func NewJobsTable(jobActions JobActions) *JobsTable {
 			return nil
 		}
 		if event.Rune() == 'i' {
-			jt.jobActions.OnViewInstances()
+			jt.jobActions.OnViewClusters()
 			return nil
 		}
 

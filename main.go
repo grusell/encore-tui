@@ -56,14 +56,17 @@ func main() {
 	statusRow.AddItem(nil, 5, 0, false)
 	statusRow.AddItem(messages, 0, 1, true)
 
+	clusterLabel := tview.NewTextView().SetSize(1, 0).SetLabel("Cluster: ")
+	clusterLabel.SetText(fmt.Sprintf("%s (%s)", cfg.Clusters[0].GetName(), cfg.Clusters[0].GetUrl()))
+
 	HandleError = func(err error) {
 		t := time.Now()
 		text := fmt.Sprintf("[green]%s[white]: [red]%s", t.Format(time.TimeOnly), err.Error())
 		messages.SetText(text)
 	}
 
-	instanceTable := ui.NewInstanceTable("instances", pages)
-	instanceTable.SetClusters(cfg.Clusters)
+	clusterTable := ui.NewClusterTable("clusters", pages, cfg.Clusters)
+	//	instanceTable.SetClusters(cfg.Clusters)
 	slog.Info("loaded clusters from config", "clusters", cfg.Clusters)
 
 	jobView := ui.NewJobView("job", pages)
@@ -105,14 +108,15 @@ func main() {
 			jobRequest := encore.RequestFromJob(job)
 			createJob.Show(jobRequest)
 		},
-		OnViewInstances: func() {
-			instanceTable.Show()
+		OnViewClusters: func() {
+			slog.Info("onViewClusters")
+			clusterTable.Show()
 		},
 	}
 	table := ui.NewJobsTable(jobActions)
 
 	keyDescriptions := []string{"j/k", "Up/Down", "Enter", "View job", "C", "Cancel job", "n", "New job",
-		"d", "Duplicate job", "^D", "Delete job", "i", "View instances", "^C", "Quit"}
+		"d", "Duplicate job", "^D", "Delete job", "i", "View clusters", "^C", "Quit"}
 	help := ui.NewKeyHelp(keyDescriptions)
 
 	flex := tview.NewFlex()
@@ -122,12 +126,13 @@ func main() {
 	flex.AddItem(table, 0, 1, true)
 	flex.AddItem(help, 1, 0, false)
 	flex.AddItem(nil, 1, 0, false)
+	flex.AddItem(clusterLabel, 1, 0, false)
 	flex.AddItem(statusRow, 1, 0, false)
 
 	pages.AddPage("main", flex, true, true)
 	pages.AddPage(jobView.Name, jobView, false, false)
 	pages.AddPage("createJob", createJob, false, false)
-	pages.AddPage("instances", instanceTable, false, false)
+	pages.AddPage("clusters", clusterTable, false, false)
 	app.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			pages.SwitchToPage("main")

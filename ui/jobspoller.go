@@ -10,18 +10,22 @@ import (
 	"github.com/grusell/encore-tui/encore"
 )
 
+type UpdateTrigger struct {
+	newClient *encore.EncoreClient
+}
+
 type JobsPoller struct {
 	encoreClient  *encore.EncoreClient
 	onUpdate      func([]encore.EntityModelEncoreJob, error)
 	ticker        *time.Ticker
-	updateChannel chan bool
+	updateChannel chan UpdateTrigger
 }
 
 func NewJobsPoller(encoreClient *encore.EncoreClient, pollInterval int,
 	onUpdate func([]encore.EntityModelEncoreJob, error)) *JobsPoller {
 	jp := JobsPoller{encoreClient, onUpdate,
 		time.NewTicker(time.Duration(pollInterval) * time.Second),
-		make(chan bool)}
+		make(chan UpdateTrigger)}
 	return &jp
 }
 
@@ -30,13 +34,20 @@ func (jp *JobsPoller) Start() {
 }
 
 func (jp *JobsPoller) Poll() {
-	jp.updateChannel <- true
+	jp.updateChannel <- UpdateTrigger{newClient: nil}
+}
+
+func (jp *JobsPoller) SetClient(client *encore.EncoreClient) {
+	jp.updateChannel <- UpdateTrigger{newClient: client}
 }
 
 func (jp *JobsPoller) pollJobs() {
 	for {
 		select {
-		case <-jp.updateChannel:
+		case trigger := <-jp.updateChannel:
+			if trigger.newClient != nil {
+				jp.encoreClient = trigger.newClient
+			}
 		case <-jp.ticker.C:
 		}
 		jobs, err := jp.encoreClient.GetJobs()
